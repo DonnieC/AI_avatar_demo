@@ -1,0 +1,6 @@
+node_modules/
+.env
+*.log
+.DS_Store
+Sentino Conversational AI API Documentation.pdf
+internal_guide/

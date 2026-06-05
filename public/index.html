@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agora Voice AI</title>
+  <link rel="icon" type="image/png" href="/assets/Agora_logo.png" />
+  <link rel="stylesheet" href="styles/main.css" />
+
+  <!-- Agora RTC SDK -->
+  <script src="/lib/agora-rtc/AgoraRTC_N-production.js"></script>
+  <!-- Agora RTM SDK v2 -->
+  <script src="/lib/agora-rtm/agora-rtm.js"></script>
+</head>
+<body>
+
+  <!-- ===== Cyber particles layer ===== -->
+  <div id="particles-container" class="particles-container"></div>
+
+  <!-- ===== Avatar full-screen background ===== -->
+  <div id="avatar-container" class="avatar-container">
+    <div class="avatar-placeholder">
+      <div class="placeholder-orb"></div>
+      <p class="placeholder-text">Waiting for avatar...</p>
+    </div>
+    <!-- HUD frame overlay -->
+    <!-- <div class="hud-frame" aria-hidden="true">
+      <div class="hud-corner hud-tl"></div>
+      <div class="hud-corner hud-tr"></div>
+      <div class="hud-corner hud-bl"></div>
+      <div class="hud-corner hud-br"></div>
+      <div class="hud-label-top">NEURAL LINK</div>
+      <div class="hud-label-bottom-left">ID:0x7F ◆ SENTINO</div>
+      <div class="hud-label-bottom-right">SIGNAL ◆ 98.2%</div>
+      <div class="hud-scanline"></div>
+    </div> -->
+  </div>
+
+  <!-- ===== Stats panel (left-side HUD) ===== -->
+  <aside id="stats-panel" class="stats-panel">
+
+    <!-- NEURAL LINK STREAM — network quality bar chart -->
+    <div class="stats-section">
+      <div class="stats-section-header">NEURAL_LINK_STREAM</div>
+      <div class="stats-bar-chart">
+        <div class="bar-chart-inner">
+          <div class="bar-chart-bars" id="stat-uplink-bars">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="bar-chart-label">UP</div>
+        </div>
+        <div class="bar-chart-inner">
+          <div class="bar-chart-bars" id="stat-downlink-bars">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="bar-chart-label">DOWN</div>
+        </div>
+        <div class="bar-chart-quality">
+          <span id="stat-quality-label">-- / --</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIGNAL DIAGNOSTICS — RTT sparkline + recv bitrate sparkline -->
+    <div class="stats-section">
+      <div class="stats-section-header">SIGNAL_DIAGNOSTICS</div>
+
+      <div class="stats-row">
+        <span class="stats-key">RTT</span>
+        <span class="stats-val" id="stat-rtt">-- ms</span>
+      </div>
+      <svg class="sparkline" id="spark-rtt" viewBox="0 0 200 30" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="sg-cyan" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="rgba(0,200,216,0.28)"/>
+            <stop offset="100%" stop-color="rgba(0,200,216,0)"/>
+          </linearGradient>
+        </defs>
+        <polygon id="spark-rtt-area" points="" fill="url(#sg-cyan)"/>
+        <polyline id="spark-rtt-line" points="" fill="none" stroke="#00C8D8" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+
+      <div class="stats-row spark-gap">
+        <span class="stats-key">RECV RATE</span>
+        <span class="stats-val accent-lime" id="stat-recv-bitrate">-- kbps</span>
+      </div>
+      <svg class="sparkline" id="spark-recv" viewBox="0 0 200 30" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="sg-lime" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="rgba(136,204,0,0.28)"/>
+            <stop offset="100%" stop-color="rgba(136,204,0,0)"/>
+          </linearGradient>
+        </defs>
+        <polygon id="spark-recv-area" points="" fill="url(#sg-lime)"/>
+        <polyline id="spark-recv-line" points="" fill="none" stroke="#88CC00" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+
+      <div class="stats-row spark-gap">
+        <span class="stats-key">SEND RATE</span>
+        <span class="stats-val" id="stat-send-bitrate">-- kbps</span>
+      </div>
+      <div class="stats-row">
+        <span class="stats-key">SESSION</span>
+        <span class="stats-val accent-magenta" id="stat-uptime">00m:00s</span>
+      </div>
+    </div>
+
+    <!-- VIDEO FEED — FPS sparkline -->
+    <div class="stats-section">
+      <div class="stats-section-header">VIDEO_FEED</div>
+
+      <div class="stats-row">
+        <span class="stats-key">RESOLUTION</span>
+        <span class="stats-val" id="stat-resolution">--</span>
+      </div>
+
+      <div class="stats-row">
+        <span class="stats-key">FRAME RATE</span>
+        <span class="stats-val accent-lime" id="stat-fps">-- fps</span>
+      </div>
+      <svg class="sparkline" id="spark-fps" viewBox="0 0 200 30" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="sg-lime2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="rgba(136,204,0,0.28)"/>
+            <stop offset="100%" stop-color="rgba(136,204,0,0)"/>
+          </linearGradient>
+        </defs>
+        <polygon id="spark-fps-area" points="" fill="url(#sg-lime2)"/>
+        <polyline id="spark-fps-line" points="" fill="none" stroke="#88CC00" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+
+      <div class="stats-row spark-gap">
+        <span class="stats-key">DELAY</span>
+        <span class="stats-val" id="stat-video-delay">-- ms</span>
+      </div>
+      <div class="stats-progress-row">
+        <span class="stats-key">PKT LOSS</span>
+        <div class="stats-progress-bar">
+          <div class="stats-progress-fill danger" id="stat-pkt-loss-bar" style="width:0%"></div>
+        </div>
+        <span class="stats-val danger" id="stat-pkt-loss">0%</span>
+      </div>
+    </div>
+
+    <!-- AUDIO STREAM -->
+    <div class="stats-section">
+      <div class="stats-section-header">AUDIO_STREAM</div>
+      <div class="stats-row">
+        <span class="stats-key">RECV RATE</span>
+        <span class="stats-val accent-lime" id="stat-audio-bitrate">-- kbps</span>
+      </div>
+      <div class="stats-row">
+        <span class="stats-key">DELAY</span>
+        <span class="stats-val" id="stat-audio-delay">-- ms</span>
+      </div>
+      <div class="stats-progress-row">
+        <span class="stats-key">VOLUME</span>
+        <div class="stats-progress-bar">
+          <div class="stats-progress-fill cyan" id="stat-volume-bar" style="width:0%"></div>
+        </div>
+        <span class="stats-val" id="stat-volume-val">0</span>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="stats-footer">
+      <span id="stat-conn-state">OFFLINE</span>
+      <span class="stats-footer-sep">◆</span>
+      <span>AGORA RTC</span>
+    </div>
+  </aside>
+
+  <!-- ===== Loading overlay ===== -->
+  <div id="loading-overlay" class="loading-overlay hidden">
+    <div class="spinner"></div>
+    <p id="loading-text">Connecting...</p>
+  </div>
+
+  <!-- ===== Top bar ===== -->
+  <header class="top-bar">
+    <div class="app-title">
+      <span class="logo-dot"></span>
+      <img src="/assets/Agora_logo.png" alt="Agora" class="agora-logo">
+</div>
+    <div class="top-bar-right">
+      <span id="connection-status" class="connection-status disconnected">Disconnected</span>
+      <span id="conversation-id" class="conversation-id"></span>
+      <button id="diary-btn" class="icon-btn diary-btn" title="View diary" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+          <polyline points="10 9 9 9 8 9"/>
+        </svg>
+      </button>
+      <button id="pose-lab-btn" class="icon-btn hidden" title="Pose Lab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+      </button>
+      <button id="settings-btn" class="icon-btn" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== Agent state indicator ===== -->
+  <div id="agent-state" class="agent-state idle">
+    <div class="state-rings">
+      <div class="ring r1"></div>
+      <div class="ring r2"></div>
+      <div class="ring r3"></div>
+    </div>
+    <div class="state-dot"></div>
+    <span class="state-label">Idle</span>
+  </div>
+
+  <!-- ===== Chat panel (right-side overlay) ===== -->
+  <aside class="chat-panel hidden">
+    <div class="chat-header">Conversation</div>
+
+    <div id="chat-messages" class="chat-messages"></div>
+
+    <!-- Typing indicator -->
+    <div id="typing-indicator" class="typing-indicator" style="display:none;">
+      <span></span><span></span><span></span>
+    </div>
+
+    <!-- Text input -->
+    <div class="chat-input-row">
+      <input
+        id="text-input"
+        type="text"
+        placeholder="Type a message..."
+        disabled
+        autocomplete="off"
+      />
+      <button id="send-btn" class="icon-btn send-btn" disabled title="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ===== Control bar (bottom center) ===== -->
+  <div class="control-bar">
+    <button id="mute-btn" class="icon-btn mute-btn" disabled title="Mute">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        <line x1="12" y1="19" x2="12" y2="23"/>
+        <line x1="8" y1="23" x2="16" y2="23"/>
+      </svg>
+    </button>
+
+    <button id="start-btn" class="start-btn">Start Call</button>
+
+    <!-- Chat toggle -->
+    <button id="chat-toggle-btn" class="icon-btn chat-toggle-btn" title="Toggle chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ===== Error toast ===== -->
+  <div id="error-toast" class="error-toast hidden"></div>
+
+  <!-- ===== Username popup (first-time) ===== -->
+  <div id="username-modal" class="modal username-modal hidden">
+    <div class="modal-box username-modal-box">
+      <div class="modal-header">
+        <h2>Enter Your Name</h2>
+      </div>
+      <p class="username-modal-hint">This will be used to identify you in the conversation.</p>
+      <form id="username-form" onsubmit="return false">
+        <label class="form-label">
+          Username
+          <input id="username-popup-input" type="text" placeholder="Your name" autocomplete="off" />
+        </label>
+        <button id="username-continue-btn" class="username-continue-btn" disabled>Continue</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== Settings modal ===== -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2>Settings</h2>
+        <button id="close-settings" class="icon-btn close-btn" title="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="settings-form" onsubmit="return false">
+        <label class="form-label">
+          Username
+          <input id="username" type="text" placeholder="Your name" autocomplete="off" />
+        </label>
+
+        <label class="form-label">
+          Greeting Message
+          <input id="greeting-message" type="text" placeholder="Hello! How can I help you?" />
+        </label>
+
+        <label class="form-label">
+          Sample Rate (Hz)
+          <input id="sample-rate" type="number" value="16000" min="8000" max="48000" step="1000" />
+        </label>
+
+        <div class="form-label">
+          Other Features
+          <div class="language-grid" id="other-features-grid">
+            <label class="lang-option">
+              <input id="enable-avatar" type="checkbox" checked />
+              Enable Avatar
+            </label>
+            <label class="lang-option" id="enable-diary-label" style="display:none">
+              <input id="enable-diary" type="checkbox" />
+              Enable Diary
+            </label>
+            <label class="lang-option">
+              <input id="enable-bgmusic" type="checkbox" checked />
+              Background Music
+            </label>
+          </div>
+        </div>
+
+        <div class="form-label">
+          Languages (ASR)
+          <div id="language-checkboxes" class="language-grid"></div>
+        </div>
+
+        <div class="form-label">
+          Transcript Mode
+          <div class="language-grid">
+            <label class="lang-option">
+              <input type="radio" name="transcript-mode" value="rtm" />
+              RTM
+            </label>
+            <label class="lang-option">
+              <input type="radio" name="transcript-mode" value="datastream" checked />
+              DataStream
+            </label>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== Pose Lab (dev panel — only active with ?avatar=3d) ===== -->
+  <div id="pose-lab" class="pose-lab hidden">
+    <div class="pose-lab-header">
+      <span class="pose-lab-title">⚡ POSE_LAB</span>
+      <button id="pose-lab-close" class="pose-lab-close" title="Close">×</button>
+    </div>
+    <div class="pose-lab-body">
+      <select id="pose-lab-select" class="pose-lab-select"></select>
+      <textarea id="pose-lab-json" class="pose-lab-json" spellcheck="false"></textarea>
+      <div id="pose-lab-error" class="pose-lab-error hidden"></div>
+      <div class="pose-lab-actions">
+        <button id="pose-lab-reset" class="pose-lab-btn-secondary">Reset</button>
+        <button id="pose-lab-test" class="pose-lab-btn-primary">▶ Test</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Scripts ===== -->
+  <!-- <script src="js/effects/particles.js"></script> -->
+  <script src="js/core/config.js"></script>
+  <script src="js/managers/chatManager.js"></script>
+  <script src="js/managers/agoraManager.js"></script>
+  <script src="js/managers/vrmAvatarManager.js"></script>
+  <script src="js/managers/controlsManager.js"></script>
+  <script src="js/core/main.js"></script>
+  <script src="js/effects/cursorTrail.js"></script>
+
+  <script>
+    // Populate language checkboxes from CONFIG
+    (function buildLanguageCheckboxes() {
+      const container = document.getElementById('language-checkboxes');
+      CONFIG.SUPPORTED_LANGUAGES.forEach(lang => {
+        const label = document.createElement('label');
+        label.className = 'lang-option';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = lang.code;
+        cb.checked = CONFIG.DEFAULT_LANGUAGES.includes(lang.code);
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode(` ${lang.label} (${lang.code})`));
+        container.appendChild(label);
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -35,7 +35,7 @@ class AgoraManager {
     this.appId = appId;
     this.channel = channel;
 
-    this.rtcClient = AgoraRTC.createClient({ mode: 'live', codec: 'vp8', role: 'host' });
+    this.rtcClient = AgoraRTC.createClient({ mode: 'rtc', codec: 'vp8' });
     AgoraRTC.setLogLevel(1);
 
     this.rtcClient.on('user-joined', this._onUserJoined.bind(this));
@@ -57,7 +57,8 @@ class AgoraManager {
       this._volumeLevel = remote.length > 0 ? Math.max(...remote.map(v => v.level)) : 0;
     });
 
-    this.uid = await this.rtcClient.join(appId, channel, token || null, uid || null);
+    const joinUid = /^\d+$/.test(String(uid ?? '')) ? Number(uid) : (uid || null);
+    this.uid = await this.rtcClient.join(appId, channel, token || null, joinUid);
     console.log('[RTC] Joined channel', channel, 'as uid', this.uid);
   }
 
@@ -80,7 +81,11 @@ class AgoraManager {
       encoderConfig: 'music_standard',
     });
     await this.rtcClient.publish([this.localAudioTrack]);
-    console.log('[RTC] Microphone published');
+    console.log('[RTC] Microphone published', {
+      uid: this.uid,
+      muted: this.localAudioTrack.muted,
+      enabled: this.localAudioTrack.enabled,
+    });
   }
 
   async toggleMute() {

@@ -303,6 +303,20 @@
       </div>
 
       <form id="settings-form" onsubmit="return false">
+        <div class="form-label">
+          Agent Provider
+          <div class="language-grid">
+            <label class="lang-option">
+              <input type="radio" name="agent-provider" value="sentino" checked />
+              Sentino
+            </label>
+            <label class="lang-option">
+              <input type="radio" name="agent-provider" value="agora-convoai" />
+              Agora ConvoAI
+            </label>
+          </div>
+        </div>
+
         <label class="form-label">
           Username
           <input id="username" type="text" placeholder="Your name" autocomplete="off" />

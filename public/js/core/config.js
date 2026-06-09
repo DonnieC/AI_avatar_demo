@@ -35,23 +35,29 @@ const CONFIG = {
 // --- API helpers ---
 
 const API = {
-  async start({ agent_id, user_id, device_id, greeting_message, languages, sample_rate, enable_avatar, enable_rtm }) {
+  async start({ provider, agent_id, user_id, device_id, greeting_message, languages, sample_rate, enable_avatar, enable_rtm }) {
     const res = await fetch('/api/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ agent_id, user_id, device_id, greeting_message, languages, sample_rate, enable_avatar, enable_rtm }),
+      body: JSON.stringify({ provider, agent_id, user_id, device_id, greeting_message, languages, sample_rate, enable_avatar, enable_rtm }),
     });
     const data = await res.json();
-    console.log('[API] Start response:', data);
+    console.log('[API] Start response:', {
+      provider: data.provider || provider || 'sentino',
+      channel: data.channel,
+      conversation_id: data.conversation_id,
+      agent_id: data.agent_id,
+      rtc_uid: data.rtc_uid,
+    });
     if (!res.ok) throw new Error(data.error?.message || `Start failed: ${res.status}`);
     return data; // { app_id, channel, conversation_id, status }
   },
 
-  async stop(conversation_id) {
+  async stop(conversation_id, provider) {
     const res = await fetch('/api/stop', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ conversation_id }),
+      body: JSON.stringify({ conversation_id, provider }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error?.message || `Stop failed: ${res.status}`);

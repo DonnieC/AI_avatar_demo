@@ -12,6 +12,25 @@ const SENTINO_TEMPLATE_ID = process.env.SENTINO_TEMPLATE_ID;
 const SENTINO_WORKSPACE_ID = process.env.SENTINO_WORKSPACE_ID;
 const AUTH_USERNAME = process.env.AUTH_USERNAME;
 const AUTH_PASSWORD = process.env.AUTH_PASSWORD;
+const AGORA_APP_ID = process.env.AGORA_APP_ID;
+const AGORA_CONVOAI_BASE_URL = (process.env.AGORA_CONVOAI_BASE_URL || '').replace(/\/+$/, '');
+const AGORA_AUTH_HEADER = process.env.AGORA_AUTH_HEADER;
+const AGORA_CUSTOMER_ID = process.env.AGORA_CUSTOMER_ID;
+const AGORA_CUSTOMER_SECRET = process.env.AGORA_CUSTOMER_SECRET;
+const AGORA_VENDOR_LLM_PRESET = process.env.AGORA_VENDOR_LLM_PRESET;
+const AGORA_VENDOR_LLM_URL = process.env.AGORA_VENDOR_LLM_URL || 'https://api.openai.com/v1/chat/completions';
+const AGORA_VENDOR_LLM_API_KEY = process.env.AGORA_VENDOR_LLM_API_KEY;
+const AGORA_RTC_TOKEN = process.env.AGORA_RTC_TOKEN || '';
+const AGORA_CHANNEL_PREFIX = process.env.AGORA_CHANNEL_PREFIX || 'sentino-avatar';
+const AGORA_ASR_VENDOR = process.env.AGORA_ASR_VENDOR || 'deepgram';
+const AGORA_ASR_LANGUAGE = process.env.AGORA_ASR_LANGUAGE || 'en-US';
+const AGORA_ASR_MODEL = process.env.AGORA_ASR_MODEL || '';
+const AGORA_TTS_VENDOR = process.env.AGORA_TTS_VENDOR || 'azure';
+const AGORA_TTS_VOICE = process.env.AGORA_TTS_VOICE || '';
+const AGORA_TTS_MODEL = process.env.AGORA_TTS_MODEL || '';
+const AGORA_IDLE_TIMEOUT_SECONDS = Number.parseInt(process.env.AGORA_IDLE_TIMEOUT_SECONDS || '3600', 10);
+const AGORA_RTC_UID = process.env.AGORA_RTC_UID || '1';
+const AGORA_AGENT_RTC_UID = process.env.AGORA_AGENT_RTC_UID || '0';
 
 function basicAuth(req, res, next) {
   // Skip auth if credentials are not configured
@@ -43,6 +62,273 @@ function sentinoHeaders() {
   };
 }
 
+function parseJsonObject(value, fallback = {}) {
+  if (!value) return fallback;
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function parseJsonArray(value, fallback = []) {
+  if (!value) return fallback;
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function deepMerge(baseValue, overrideValue) {
+  if (
+    typeof baseValue !== 'object' ||
+    baseValue == null ||
+    Array.isArray(baseValue) ||
+    typeof overrideValue !== 'object' ||
+    overrideValue == null ||
+    Array.isArray(overrideValue)
+  ) {
+    return overrideValue;
+  }
+
+  const result = { ...baseValue };
+  Object.entries(overrideValue).forEach(([key, value]) => {
+    result[key] = key in result ? deepMerge(result[key], value) : value;
+  });
+  return result;
+}
+
+function addIfPresent(target, key, value) {
+  if (value !== undefined && value !== null && value !== '') target[key] = value;
+}
+
+function agoraBaseUrl() {
+  if (AGORA_CONVOAI_BASE_URL) return AGORA_CONVOAI_BASE_URL;
+  if (!AGORA_APP_ID) return '';
+  return `https://api.agora.io/api/conversational-ai-agent/v2/projects/${AGORA_APP_ID}`;
+}
+
+function agoraAuthHeader() {
+  if (AGORA_AUTH_HEADER) return AGORA_AUTH_HEADER;
+  if (AGORA_CUSTOMER_ID && AGORA_CUSTOMER_SECRET) {
+    const token = Buffer.from(`${AGORA_CUSTOMER_ID}:${AGORA_CUSTOMER_SECRET}`).toString('base64');
+    return `Basic ${token}`;
+  }
+  return '';
+}
+
+function redactAgoraPayload(payload) {
+  const cloned = JSON.parse(JSON.stringify(payload));
+  if (cloned?.properties?.llm?.api_key) cloned.properties.llm.api_key = '<redacted>';
+  if (cloned?.properties?.asr?.params?.key) cloned.properties.asr.params.key = '<redacted>';
+  if (cloned?.properties?.tts?.params?.key) cloned.properties.tts.params.key = '<redacted>';
+  if (cloned?.properties?.parameters?.asr_stream?.params?.api_key) {
+    cloned.properties.parameters.asr_stream.params.api_key = '<redacted>';
+  }
+  return cloned;
+}
+
+function extractAgoraAgentId(data) {
+  return data?.agent_id || data?.agentId || data?.data?.agent_id || data?.data?.agentId || data?.id || null;
+}
+
+async function readJsonResponse(response) {
+  const text = await response.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { raw: text };
+  }
+}
+
+function systemMessagesFromRequest(body) {
+  if (Array.isArray(body.systemMessages) && body.systemMessages.length > 0) return body.systemMessages;
+  if (body.system_prompt) return [{ role: 'system', content: body.system_prompt }];
+
+  const envMessages = parseJsonArray(process.env.AGORA_VENDOR_LLM_SYSTEM_MESSAGES_JSON);
+  if (envMessages.length > 0) return envMessages;
+
+  if (body.greeting_message) return [{ role: 'system', content: body.greeting_message }];
+  return undefined;
+}
+
+function buildAgoraJoinPayload(body = {}) {
+  const channel = body.channel || `${AGORA_CHANNEL_PREFIX}-${uuidv4().slice(0, 8)}`;
+  const agentName = body.agent_name || `avatar_agent_${uuidv4().slice(0, 8)}`;
+  const remoteRtcUids = parseJsonArray(process.env.AGORA_REMOTE_RTC_UIDS_JSON, ['*']);
+  const rawLlmParams = {
+    ...parseJsonObject(process.env.AGORA_VENDOR_LLM_PARAMS_JSON),
+    ...parseJsonObject(process.env.AGORA_LLM_PARAMS_JSON),
+    ...(body.llmParams || {}),
+  };
+  const {
+    failure_message: ignoredFailureMessage,
+    style: ignoredStyle,
+    system_messages: ignoredSystemMessages,
+    ...llmParams
+  } = rawLlmParams;
+  const systemMessages = systemMessagesFromRequest(body);
+  const llmFailureMessage = body.llmFailureMessage || process.env.AGORA_LLM_FAILURE_MESSAGE || '問題が発生しました';
+  const llmStyle = body.llmStyle || process.env.AGORA_LLM_STYLE || 'openai';
+
+  const llm = AGORA_VENDOR_LLM_PRESET
+    ? llmParams
+    : {
+        url: body.llmUrl || AGORA_VENDOR_LLM_URL,
+        api_key: body.llmApiKey || AGORA_VENDOR_LLM_API_KEY,
+        params: llmParams,
+        failure_message: llmFailureMessage,
+        style: llmStyle,
+      };
+  if (systemMessages) llm.system_messages = systemMessages;
+
+  if (!AGORA_VENDOR_LLM_PRESET && !llm.api_key) {
+    throw new Error('AGORA_VENDOR_LLM_API_KEY is required for Agora ConvoAI vendor mode.');
+  }
+
+  const asrParams = {
+    ...parseJsonObject(process.env.AGORA_ASR_PARAMS_JSON),
+    ...(body.asrParams || {}),
+  };
+  addIfPresent(asrParams, 'model', body.asrModel || AGORA_ASR_MODEL);
+
+  const ttsParams = {
+    ...parseJsonObject(process.env.AGORA_TTS_PARAMS_JSON),
+    ...(body.ttsParams || {}),
+  };
+  addIfPresent(ttsParams, 'voice', body.ttsVoice || AGORA_TTS_VOICE);
+  addIfPresent(ttsParams, 'model', body.ttsModel || AGORA_TTS_MODEL);
+
+  const payload = {
+    name: agentName,
+    properties: {
+      channel,
+      token: body.rtcToken || AGORA_RTC_TOKEN || null,
+      idle_timeout: body.idleTimeoutSeconds || AGORA_IDLE_TIMEOUT_SECONDS || 3600,
+      agent_rtc_uid: String(body.agentRtcUid || AGORA_AGENT_RTC_UID),
+      remote_rtc_uids: Array.isArray(body.remoteRtcUids) && body.remoteRtcUids.length > 0
+        ? body.remoteRtcUids.map(String)
+        : remoteRtcUids.map(String),
+      llm,
+      asr: {
+        vendor: body.asrVendor || AGORA_ASR_VENDOR,
+        language: body.asrLanguage || AGORA_ASR_LANGUAGE,
+        params: asrParams,
+      },
+      tts: {
+        vendor: body.ttsVendor || AGORA_TTS_VENDOR,
+        params: ttsParams,
+      },
+      vad: {
+        interrupt_duration_ms: 400,
+        prefix_padding_ms: 300,
+        silence_duration_ms: 500,
+        threshold: 0.5,
+        ...parseJsonObject(process.env.AGORA_VAD_JSON),
+        ...(body.vad || {}),
+      },
+      parameters: {
+        data_channel: 'rtm',
+        enable_metrics: true,
+        enable_error_message: true,
+        ...parseJsonObject(process.env.AGORA_PARAMETERS_JSON),
+        ...(body.parameters || {}),
+      },
+      advanced_features: {
+        enable_aivad: true,
+        enable_bhvs: true,
+        enable_rtm: true,
+        ...parseJsonObject(process.env.AGORA_ADVANCED_FEATURES_JSON),
+        ...(body.advancedFeatures || {}),
+      },
+    },
+  };
+
+  if (AGORA_VENDOR_LLM_PRESET) payload.preset = AGORA_VENDOR_LLM_PRESET;
+  return deepMerge(payload, parseJsonObject(process.env.AGORA_JOIN_OVERRIDE_JSON));
+}
+
+async function startAgoraConvoAI(body = {}) {
+  if (!AGORA_APP_ID) throw new Error('AGORA_APP_ID is required.');
+
+  const baseUrl = agoraBaseUrl();
+  const authorization = agoraAuthHeader();
+  if (!baseUrl) throw new Error('Agora ConvoAI base URL could not be resolved.');
+  if (!authorization) {
+    throw new Error('Agora auth is not configured. Set AGORA_AUTH_HEADER or AGORA_CUSTOMER_ID and AGORA_CUSTOMER_SECRET.');
+  }
+
+  const payload = buildAgoraJoinPayload(body);
+  console.log('[agora/start] join request:', JSON.stringify(redactAgoraPayload(payload)));
+
+  const response = await fetch(`${baseUrl}/join`, {
+    method: 'POST',
+    headers: {
+      'Authorization': authorization,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await readJsonResponse(response);
+  const agoraAgentId = extractAgoraAgentId(data);
+  console.log('[agora/start] status=', response.status, 'agent_id=', agoraAgentId);
+  console.log('[agora/start] AGENT_ID:', agoraAgentId || '(not returned)');
+
+  if (!response.ok) {
+    const detail = data?.detail || data?.reason || data?.error?.message || data?.raw || 'Unknown Agora join error';
+    const err = new Error(`Agora join failed: ${detail}`);
+    err.statusCode = response.status;
+    throw err;
+  }
+
+  return {
+    provider: 'agora-convoai',
+    app_id: AGORA_APP_ID,
+    channel: payload.properties.channel,
+    conversation_id: agoraAgentId,
+    agent_id: agoraAgentId,
+    rtc_token: payload.properties.token,
+    rtc_uid: String(body.rtc_uid || AGORA_RTC_UID),
+    rtm_token: body.rtmToken || process.env.AGORA_RTM_TOKEN || payload.properties.token,
+    agora: data,
+  };
+}
+
+async function stopAgoraConvoAI(agentId) {
+  if (!agentId) {
+    return { ok: true, skipped: true, reason: 'agent_id not provided' };
+  }
+
+  const baseUrl = agoraBaseUrl();
+  const authorization = agoraAuthHeader();
+  if (!baseUrl) throw new Error('Agora ConvoAI base URL could not be resolved.');
+  if (!authorization) {
+    throw new Error('Agora auth is not configured. Set AGORA_AUTH_HEADER or AGORA_CUSTOMER_ID and AGORA_CUSTOMER_SECRET.');
+  }
+
+  const response = await fetch(`${baseUrl}/agents/${encodeURIComponent(agentId)}/leave`, {
+    method: 'POST',
+    headers: {
+      'Authorization': authorization,
+      'Content-Type': 'application/json',
+    },
+  });
+  const data = await readJsonResponse(response);
+  console.log('[agora/stop] status=', response.status, 'agent_id=', agentId);
+  if (!response.ok) {
+    const detail = data?.detail || data?.reason || data?.error?.message || data?.raw || 'Unknown Agora leave error';
+    const err = new Error(`Agora leave failed: ${detail}`);
+    err.statusCode = response.status;
+    throw err;
+  }
+  return data;
+}
+
 function diaryBody(fields) {
   const body = { ...fields };
   if (SENTINO_TEMPLATE_ID) body.template_id = SENTINO_TEMPLATE_ID;
@@ -53,6 +339,11 @@ function diaryBody(fields) {
 // Start conversation
 app.post('/api/start', async (req, res) => {
   try {
+    if (req.body.provider === 'agora-convoai') {
+      const data = await startAgoraConvoAI(req.body);
+      return res.json(data);
+    }
+
     const {
       agent_id,
       user_id,
@@ -77,6 +368,7 @@ app.post('/api/start', async (req, res) => {
     body.extParams = { enableAvatar: enable_avatar !== false, enableRTM: enable_rtm !== false };
 
     console.log('[start] Requesting conversation start with body:', body);
+    console.log('[sentino/start] AGENT_ID:', body.agent_id || '(not configured)');
     
     const response = await fetch(`${SENTINO_BASE_URL}/conversations`, {
       method: 'POST',
@@ -85,7 +377,7 @@ app.post('/api/start', async (req, res) => {
     });
 
     const data = await response.json();
-    console.log(`[start] status=${response.status} conversation_id=${data.conversation_id} full json:`, data);
+    console.log(`[start] status=${response.status} conversation_id=${data.conversation_id}`);
     res.status(response.status).json(data);
   } catch (err) {
     console.error('[start] error:', err);
@@ -96,9 +388,14 @@ app.post('/api/start', async (req, res) => {
 // Stop conversation
 app.post('/api/stop', async (req, res) => {
   try {
-    const { conversation_id } = req.body;
+    const { conversation_id, provider } = req.body;
     if (!conversation_id) {
       return res.status(400).json({ error: { code: 'INVALID_REQUEST', message: 'conversation_id required' } });
+    }
+
+    if (provider === 'agora-convoai') {
+      const data = await stopAgoraConvoAI(conversation_id);
+      return res.json(data);
     }
 
     const response = await fetch(`${SENTINO_BASE_URL}/conversations/${conversation_id}/stop`, {

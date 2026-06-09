@@ -112,6 +112,8 @@ class ControlsManager {
   }
 
   getSettings() {
+    const providerEl = document.querySelector('input[name="agent-provider"]:checked');
+    const provider = providerEl?.value || 'sentino';
     const username = document.getElementById('username')?.value?.trim() || '';
     const greeting = document.getElementById('greeting-message')?.value?.trim() || '';
     const sampleRate = parseInt(document.getElementById('sample-rate')?.value) || CONFIG.DEFAULT_SAMPLE_RATE;
@@ -126,6 +128,7 @@ class ControlsManager {
     const transcriptMode = transcriptModeEl?.value || 'datastream';
 
     return {
+      provider,
       username: username || undefined,
       greeting: greeting || undefined,
       sampleRate,
@@ -153,6 +156,10 @@ class ControlsManager {
 
     const saved = STORAGE.loadSettings();
     if (saved) {
+      if (saved.provider) {
+        const el = document.querySelector(`input[name="agent-provider"][value="${saved.provider}"]`);
+        if (el) el.checked = true;
+      }
       if (saved.greeting) {
         const el = document.getElementById('greeting-message');
         if (el) el.value = saved.greeting;

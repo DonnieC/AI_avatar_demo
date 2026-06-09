@@ -12,6 +12,7 @@ class App {
     this._statsInterval = null;
     this._statsHistory = { rtt: [], recvBitrate: [], fps: [] };
     this.appId = null;
+    this.provider = 'sentino';
     this.diarySupported = false;
     this._diaryPopup = null;
 
@@ -80,6 +81,7 @@ class App {
 
     try {
       const settings = this.controlsManager.getSettings();
+      this.provider = settings.provider || 'sentino';
 
       // In 3D avatar mode: disable Sentino server avatar (saves bandwidth), suppress Agora video
       if (this.vrmAvatarManager) {
@@ -105,7 +107,8 @@ class App {
 
       // 2. Call Sentino to start conversation
       const useRTM = settings.transcriptMode !== 'datastream';
-      const { app_id, channel, conversation_id, rtc_token, rtc_uid } = await API.start({
+      const startResult = await API.start({
+        provider: this.provider,
         user_id: STORAGE.getUserId(),
         device_id: STORAGE.getDeviceId(),
         greeting_message: settings.greeting,
@@ -114,10 +117,12 @@ class App {
         enable_avatar: settings.enableAvatar,
         enable_rtm: useRTM,
       });
+      const { app_id, channel, conversation_id, rtc_token, rtm_token, rtc_uid, agent_id } = startResult;
 
       this.conversationId = conversation_id;
       this.appId = app_id;
       console.log('[App] Conversation started:', conversation_id, 'channel:', channel, 'uid:', rtc_uid);
+      console.log('[App] Agent ID:', agent_id || conversation_id || '(not returned)');
 
       // 3. Join Agora RTC channel (audio + avatar video)
       await this.agoraManager.initRTC(app_id, channel, rtc_token, rtc_uid);
@@ -125,7 +130,7 @@ class App {
 
       // 4. Join RTM channel for transcripts and text messaging (skip in DataStream mode)
       if (useRTM) {
-        await this.agoraManager.initRTM(app_id, channel, rtc_token, rtc_uid);
+        await this.agoraManager.initRTM(app_id, channel, rtm_token || rtc_token, this.agoraManager.uid || rtc_uid);
       }
 
       connectingSound.pause();
@@ -145,6 +150,7 @@ class App {
       this.agoraManager.suppressVideoSubscribe = false;
       this.conversationId = null;
       this.appId = null;
+      this.provider = 'sentino';
     } finally {
       this.isConnecting = false;
       this._showLoading(false);
@@ -154,6 +160,7 @@ class App {
   async stopConversation() {
     const conversationId = this.conversationId;
     if (!conversationId) return;
+    const provider = this.provider || this.controlsManager.getSettings().provider || 'sentino';
 
     this._stopStatsPolling();
 
@@ -171,7 +178,7 @@ class App {
 
     // Stop Agora and Sentino in parallel
     const rtcLeave = this.agoraManager.leaveChannel().catch(err => console.warn('[App] RTC leave error:', err));
-    const apiStop = API.stop(conversationId).then(() => {
+    const apiStop = API.stop(conversationId, provider).then(() => {
       console.log('[App] Conversation stopped:', conversationId);
     }).catch(err => console.warn('[App] stop error:', err));
 
@@ -198,6 +205,7 @@ class App {
     this._setStatus('Disconnected');
     this._setAgentState('idle');
     this.appId = null;
+    this.provider = 'sentino';
     this.chatManager.setTyping(false);
     this._showConversationId('');
   }

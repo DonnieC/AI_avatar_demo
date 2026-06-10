@@ -14,8 +14,227 @@
 </head>
 <body>
 
+  <label class="ui-language-switcher">
+    <span data-i18n="uiLanguage">Interface</span>
+    <select id="ui-language-select">
+      <option value="en">English</option>
+      <option value="ja">日本語</option>
+    </select>
+  </label>
+
   <!-- ===== Cyber particles layer ===== -->
   <div id="particles-container" class="particles-container"></div>
+
+  <!-- ===== Character select screen ===== -->
+  <section id="character-select-screen" class="character-select-screen">
+    <div class="character-screen-logo">
+      <span class="logo-dot"></span>
+      <img src="/assets/Agora_logo.png" alt="Agora" class="agora-logo">
+    </div>
+
+    <div id="character-roster-view" class="character-select-inner">
+      <div class="character-select-header">
+        <div class="character-kicker" data-i18n="rosterKicker">NEURAL AGENT ROSTER</div>
+        <h1 data-i18n="selectCharacter">SELECT CHARACTER</h1>
+        <div class="character-subtitle" data-i18n="rosterSubtitle">Choose an active agent profile to continue.</div>
+      </div>
+
+      <div id="character-card-grid" class="character-card-grid" aria-label="Character selection"></div>
+
+      <div class="character-select-footer">
+        <div id="character-selected-readout" class="character-selected-readout" data-i18n="noAgentSelected">NO AGENT SELECTED</div>
+        <button id="character-continue-btn" class="character-continue-btn" disabled data-i18n="continue">Continue</button>
+      </div>
+    </div>
+
+    <div id="english-coach-view" class="character-select-inner english-coach-view hidden">
+      <div class="character-select-header">
+        <button id="teacher-back-btn" class="character-secondary-btn" type="button" data-i18n="back">Back</button>
+        <div class="character-kicker" data-i18n="englishCoachKicker">AI ENGLISH COACH</div>
+        <h1 data-i18n="lessonSetup">LESSON SETUP</h1>
+        <div class="character-subtitle" data-i18n="lessonSetupSubtitle">Choose a teacher, practice mode, and lesson goal before entering the call.</div>
+      </div>
+
+      <div class="coach-hub-grid">
+        <section class="coach-panel">
+          <div class="coach-panel-title" data-i18n="teacherStudio">TEACHER STUDIO</div>
+      <div id="teacher-card-grid" class="teacher-card-grid" aria-label="Teacher selection"></div>
+
+      <button id="teacher-create-toggle-btn" class="teacher-create-toggle-btn" type="button" data-i18n="createTeacher">+ Create AI Teacher</button>
+        </section>
+
+        <section class="coach-panel">
+          <div class="coach-panel-title" data-i18n="practiceMode">PRACTICE MODE</div>
+          <div id="practice-mode-grid" class="practice-mode-grid" aria-label="Practice mode selection"></div>
+
+          <div class="lesson-setup-grid">
+            <label class="teacher-field teacher-field-wide" data-i18n-label="sessionTopic">
+              Session Topic
+              <input id="lesson-topic" type="text" placeholder="Ordering coffee, product demo, job interview..." />
+            </label>
+            <label class="teacher-field teacher-field-wide" data-i18n-label="goal">
+              Goal
+              <input id="lesson-goal" type="text" placeholder="Speak more naturally with polite phrases." />
+            </label>
+            <label class="teacher-field" data-i18n-label="difficulty">
+              Difficulty
+              <select id="lesson-difficulty">
+                <option value="Easy">Easy</option>
+                <option value="Balanced" selected>Balanced</option>
+                <option value="Challenging">Challenging</option>
+              </select>
+            </label>
+            <label class="teacher-field" data-i18n-label="correctionTiming">
+              Correction Timing
+              <select id="lesson-correction-timing">
+                <option value="After I finish" selected>After I finish</option>
+                <option value="Immediate for important mistakes">Immediate for important mistakes</option>
+                <option value="End of each round">End of each round</option>
+              </select>
+            </label>
+            <label class="teacher-field" data-i18n-label="systemLanguage">
+              System Language
+              <select id="lesson-teaching-language">
+                <option value="English">Eng</option>
+                <option value="Japanese" selected>JP</option>
+              </select>
+            </label>
+            <label class="teacher-field teacher-field-wide" data-i18n-label="targetVocabulary">
+              Target Vocabulary
+              <input id="lesson-vocabulary" type="text" placeholder="Could I get, I would like, for here, to go" />
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <div id="teacher-form-panel" class="teacher-form-panel hidden">
+        <div id="teacher-form-title" class="teacher-form-title" data-i18n="newTeacherProfile">NEW TEACHER PROFILE</div>
+        <input id="teacher-edit-id" type="hidden" />
+        <div class="teacher-form-grid">
+          <label class="teacher-field" data-i18n-label="teacherName">
+            Teacher Name
+            <input id="teacher-name" type="text" placeholder="Mika Coach" autocomplete="off" />
+          </label>
+          <label class="teacher-field" data-i18n-label="accent">
+            Accent
+            <select id="teacher-accent">
+              <option value="Neutral" selected>Neutral</option>
+              <option value="US">US</option>
+              <option value="UK">UK</option>
+              <option value="Australian">Australian</option>
+            </select>
+          </label>
+          <label class="teacher-field" data-i18n-label="specialty">
+            Specialty
+            <select id="teacher-specialty">
+              <option value="Daily Conversation" selected>Daily Conversation</option>
+              <option value="Pronunciation">Pronunciation</option>
+              <option value="Business English">Business English</option>
+              <option value="Interview Practice">Interview Practice</option>
+              <option value="Travel English">Travel English</option>
+              <option value="TOEIC / IELTS">TOEIC / IELTS</option>
+              <option value="Grammar Fix">Grammar Fix</option>
+              <option value="Vocabulary Builder">Vocabulary Builder</option>
+            </select>
+          </label>
+          <label class="teacher-field" data-i18n-label="studentLevel">
+            Student Level
+            <select id="teacher-level">
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate" selected>Intermediate</option>
+              <option value="Advanced">Advanced</option>
+              <option value="Business">Business</option>
+            </select>
+          </label>
+          <label class="teacher-field" data-i18n-label="teachingStyle">
+            Teaching Style
+            <select id="teacher-style">
+              <option value="Friendly corrections" selected>Friendly corrections</option>
+              <option value="Strict pronunciation">Strict pronunciation</option>
+              <option value="Roleplay practice">Roleplay practice</option>
+              <option value="Interview coach">Interview coach</option>
+            </select>
+          </label>
+          <label class="teacher-field" data-i18n-label="correctionLevel">
+            Correction Level
+            <select id="teacher-correction-level">
+              <option value="Light">Light</option>
+              <option value="Balanced" selected>Balanced</option>
+              <option value="Intensive">Intensive</option>
+            </select>
+          </label>
+          <label class="teacher-field" data-i18n-label="responseLength">
+            Response Length
+            <select id="teacher-response-length">
+              <option value="Short" selected>Short</option>
+              <option value="Medium">Medium</option>
+              <option value="Detailed">Detailed</option>
+            </select>
+          </label>
+          <label class="teacher-field" data-i18n-label="supportLanguage">
+            Support Language
+            <select id="teacher-language">
+              <option value="en" selected>English</option>
+              <option value="ja">Japanese support</option>
+              <option value="zh">Chinese support</option>
+            </select>
+          </label>
+          <label class="teacher-field" data-i18n-label="provider">
+            Provider
+            <select id="teacher-provider">
+              <option value="sentino" selected>Sentino</option>
+              <option value="agora-convoai">Agora ConvoAI</option>
+            </select>
+          </label>
+          <label class="teacher-field" data-i18n-label="transcriptMode">
+            Transcript Mode
+            <select id="teacher-transcript-mode">
+              <option value="datastream" selected>DataStream</option>
+              <option value="rtm">RTM</option>
+            </select>
+          </label>
+          <label class="teacher-field teacher-field-wide" data-i18n-label="greetingMessage">
+            Greeting Message
+            <input id="teacher-greeting" type="text" placeholder="Hi, I am your English coach. What should we practice today?" />
+          </label>
+          <label class="teacher-field teacher-field-wide" data-i18n-label="description">
+            Description
+            <input id="teacher-description" type="text" placeholder="Friendly coach for daily speaking practice." />
+          </label>
+          <div class="teacher-field teacher-field-wide" data-i18n-label="lessonBehavior">
+            Lesson Behavior
+            <div class="teacher-behavior-grid">
+              <label data-i18n-label="correctAfter"><input id="teacher-correct-after" type="checkbox" checked /> Correct after user finishes</label>
+              <label data-i18n-label="askFollowup"><input id="teacher-ask-followup" type="checkbox" checked /> Ask follow-up questions</label>
+              <label data-i18n-label="giveExamples"><input id="teacher-give-examples" type="checkbox" checked /> Give natural examples</label>
+              <label data-i18n-label="useRoleplay"><input id="teacher-use-roleplay" type="checkbox" /> Use roleplay often</label>
+            </div>
+          </div>
+          <label class="teacher-field teacher-field-wide" data-i18n-label="systemPrompt">
+            System Prompt
+            <textarea id="teacher-system-prompt" rows="5" placeholder="Define this teacher's personality, correction style, lesson flow, and boundaries."></textarea>
+          </label>
+        </div>
+        <div class="teacher-form-actions">
+          <button id="teacher-cancel-btn" class="character-secondary-btn" type="button" data-i18n="cancel">Cancel</button>
+          <button id="teacher-save-btn" class="character-continue-btn" type="button" data-i18n="saveTeacher">Save Teacher</button>
+        </div>
+      </div>
+
+      <div class="coach-prompt-preview">
+        <div class="coach-prompt-header">
+          <div class="coach-panel-title" data-i18n="finalPrompt">FINAL PROMPT</div>
+          <button id="coach-reset-prompt-btn" class="coach-reset-prompt-btn" type="button" data-i18n="resetFromSettings">Reset from Settings</button>
+        </div>
+        <textarea id="coach-prompt-preview" rows="7" placeholder="The final teacher prompt used for this lesson. You can edit it before starting."></textarea>
+      </div>
+
+      <div class="character-select-footer">
+        <div id="teacher-selected-readout" class="character-selected-readout" data-i18n="noTeacherSelected">NO TEACHER SELECTED</div>
+        <button id="teacher-continue-btn" class="character-continue-btn" disabled data-i18n="startLesson">Start Lesson</button>
+      </div>
+    </div>
+  </section>
 
   <!-- ===== Avatar full-screen background ===== -->
   <div id="avatar-container" class="avatar-container">
@@ -162,6 +381,35 @@
       </div>
     </div>
 
+    <!-- SESSION DEBUG -->
+    <div class="stats-section">
+      <div class="stats-section-header">SESSION_DEBUG</div>
+      <div class="stats-row">
+        <span class="stats-key">PROVIDER</span>
+        <span class="stats-val" id="debug-provider">--</span>
+      </div>
+      <div class="stats-row">
+        <span class="stats-key">CHANNEL</span>
+        <span class="stats-val" id="debug-channel">--</span>
+      </div>
+      <div class="stats-row">
+        <span class="stats-key">AGENT ID</span>
+        <span class="stats-val" id="debug-agent-id">--</span>
+      </div>
+      <div class="stats-row">
+        <span class="stats-key">RTC UID</span>
+        <span class="stats-val" id="debug-rtc-uid">--</span>
+      </div>
+      <div class="stats-row">
+        <span class="stats-key">AGENT UID</span>
+        <span class="stats-val" id="debug-agent-rtc-uid">--</span>
+      </div>
+      <div class="stats-row">
+        <span class="stats-key">TRANSCRIPT</span>
+        <span class="stats-val" id="debug-transcript-mode">--</span>
+      </div>
+    </div>
+
     <!-- Footer -->
     <div class="stats-footer">
       <span id="stat-conn-state">OFFLINE</span>
@@ -178,13 +426,22 @@
 
   <!-- ===== Top bar ===== -->
   <header class="top-bar">
+    <div class="top-bar-left">
+      <button id="call-back-btn" class="character-secondary-btn top-back-btn hidden" type="button" data-i18n="back">Back</button>
+      <span id="connection-status" class="connection-status disconnected" data-i18n="disconnected">Disconnected</span>
+      <span id="conversation-id" class="conversation-id"></span>
+    </div>
     <div class="app-title">
       <span class="logo-dot"></span>
       <img src="/assets/Agora_logo.png" alt="Agora" class="agora-logo">
-</div>
+    </div>
     <div class="top-bar-right">
-      <span id="connection-status" class="connection-status disconnected">Disconnected</span>
-      <span id="conversation-id" class="conversation-id"></span>
+      <button id="character-select-btn" class="icon-btn character-select-btn" title="Select character" data-i18n-title="selectCharacterTitle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21a8 8 0 1 0-16 0"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+      </button>
       <button id="diary-btn" class="icon-btn diary-btn" title="View diary" style="display:none">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
@@ -199,7 +456,7 @@
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
         </svg>
       </button>
-      <button id="settings-btn" class="icon-btn" title="Settings">
+      <button id="settings-btn" class="icon-btn" title="Settings" data-i18n-title="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="3"/>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -221,7 +478,7 @@
 
   <!-- ===== Chat panel (right-side overlay) ===== -->
   <aside class="chat-panel hidden">
-    <div class="chat-header">Conversation</div>
+    <div class="chat-header" data-i18n="conversation">Conversation</div>
 
     <div id="chat-messages" class="chat-messages"></div>
 
@@ -248,6 +505,30 @@
     </div>
   </aside>
 
+  <!-- ===== English coach lesson HUD ===== -->
+  <aside id="lesson-hud-panel" class="lesson-hud-panel hidden">
+    <div class="lesson-hud-title" data-i18n="englishCoachKicker">AI ENGLISH COACH</div>
+    <div class="lesson-hud-section">
+      <div class="lesson-hud-label" data-i18n="teacher">Teacher</div>
+      <div id="lesson-hud-teacher" class="lesson-hud-main">--</div>
+      <div id="lesson-hud-teacher-meta" class="lesson-hud-muted">--</div>
+    </div>
+    <div class="lesson-hud-section">
+      <div class="lesson-hud-label" data-i18n="lesson">Lesson</div>
+      <div id="lesson-hud-mode" class="lesson-hud-main">--</div>
+      <div id="lesson-hud-topic" class="lesson-hud-muted">--</div>
+      <div id="lesson-hud-goal" class="lesson-hud-muted">--</div>
+    </div>
+    <div class="lesson-hud-section">
+      <div class="lesson-hud-label" data-i18n="focus">Focus</div>
+      <div id="lesson-hud-vocab" class="lesson-hud-tags"></div>
+    </div>
+    <div class="lesson-hud-section">
+      <div class="lesson-hud-label" data-i18n="correction">Correction</div>
+      <div id="lesson-hud-correction" class="lesson-hud-muted">--</div>
+    </div>
+  </aside>
+
   <!-- ===== Control bar (bottom center) ===== -->
   <div class="control-bar">
     <button id="mute-btn" class="icon-btn mute-btn" disabled title="Mute">
@@ -259,7 +540,7 @@
       </svg>
     </button>
 
-    <button id="start-btn" class="start-btn">Start Call</button>
+    <button id="start-btn" class="start-btn" data-i18n="startCall">Start Call</button>
 
     <!-- Chat toggle -->
     <button id="chat-toggle-btn" class="icon-btn chat-toggle-btn" title="Toggle chat">
@@ -293,7 +574,7 @@
   <div id="settings-modal" class="modal hidden">
     <div class="modal-box">
       <div class="modal-header">
-        <h2>Settings</h2>
+        <h2 data-i18n="settings">Settings</h2>
         <button id="close-settings" class="icon-btn close-btn" title="Close">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="18" y1="6" x2="6" y2="18"/>
@@ -316,6 +597,16 @@
             </label>
           </div>
         </div>
+
+        <label class="form-label">
+          Character
+          <select id="character-preset" class="form-select"></select>
+        </label>
+
+        <label class="form-label" id="system-prompt-label">
+          System Prompt
+          <textarea id="system-prompt" rows="5" placeholder="Define the agent personality and behavior."></textarea>
+        </label>
 
         <label class="form-label">
           Username

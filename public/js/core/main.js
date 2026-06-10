@@ -13,6 +13,7 @@ class App {
     this._statsHistory = { rtt: [], recvBitrate: [], fps: [] };
     this.appId = null;
     this.provider = 'sentino';
+    this.sessionDebug = {};
     this.diarySupported = false;
     this._diaryPopup = null;
 
@@ -48,6 +49,7 @@ class App {
     this._setupUnloadHandler();
     this._setupUsernamePopup();
     this._setupOrbClick();
+    this._resetDebugPanel();
     document.getElementById('diary-btn')?.addEventListener('click', () => {
       if (this._diaryPopup && document.body.contains(this._diaryPopup)) {
         this._diaryPopup.style.zIndex = ++App._topZ;
@@ -112,20 +114,32 @@ class App {
         user_id: STORAGE.getUserId(),
         device_id: STORAGE.getDeviceId(),
         greeting_message: settings.greeting,
+        system_prompt: settings.systemPrompt,
         languages: settings.languages,
         sample_rate: settings.sampleRate,
         enable_avatar: settings.enableAvatar,
         enable_rtm: useRTM,
       });
-      const { app_id, channel, conversation_id, rtc_token, rtm_token, rtc_uid, agent_id } = startResult;
+      const { app_id, channel, conversation_id, rtc_token, rtm_token, rtc_uid, agent_id, agent_rtc_uid } = startResult;
 
       this.conversationId = conversation_id;
       this.appId = app_id;
       console.log('[App] Conversation started:', conversation_id, 'channel:', channel, 'uid:', rtc_uid);
       console.log('[App] Agent ID:', agent_id || conversation_id || '(not returned)');
+      this.sessionDebug = {
+        provider: this.provider,
+        channel,
+        agentId: agent_id || conversation_id,
+        rtcUid: rtc_uid,
+        agentRtcUid: agent_rtc_uid || '--',
+        transcriptMode: settings.transcriptMode,
+      };
+      this._updateDebugPanel(this.sessionDebug);
 
       // 3. Join Agora RTC channel (audio + avatar video)
       await this.agoraManager.initRTC(app_id, channel, rtc_token, rtc_uid);
+      this.sessionDebug.rtcUid = this.agoraManager.uid || rtc_uid || '--';
+      this._updateDebugPanel(this.sessionDebug);
       await this.agoraManager.publishMicrophone();
 
       // 4. Join RTM channel for transcripts and text messaging (skip in DataStream mode)
@@ -151,6 +165,8 @@ class App {
       this.conversationId = null;
       this.appId = null;
       this.provider = 'sentino';
+      this.sessionDebug = {};
+      this._resetDebugPanel();
     } finally {
       this.isConnecting = false;
       this._showLoading(false);
@@ -206,11 +222,43 @@ class App {
     this._setAgentState('idle');
     this.appId = null;
     this.provider = 'sentino';
+    this.sessionDebug = {};
+    this._resetDebugPanel();
     this.chatManager.setTyping(false);
     this._showConversationId('');
   }
 
   // --- Private ---
+
+  _debugValue(value) {
+    if (value === undefined || value === null || value === '') return '--';
+    return String(value);
+  }
+
+  _setDebugText(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = this._debugValue(value);
+  }
+
+  _updateDebugPanel(debug = {}) {
+    this._setDebugText('debug-provider', debug.provider);
+    this._setDebugText('debug-channel', debug.channel);
+    this._setDebugText('debug-agent-id', debug.agentId);
+    this._setDebugText('debug-rtc-uid', debug.rtcUid);
+    this._setDebugText('debug-agent-rtc-uid', debug.agentRtcUid);
+    this._setDebugText('debug-transcript-mode', debug.transcriptMode);
+  }
+
+  _resetDebugPanel() {
+    this._updateDebugPanel({
+      provider: '--',
+      channel: '--',
+      agentId: '--',
+      rtcUid: '--',
+      agentRtcUid: '--',
+      transcriptMode: '--',
+    });
+  }
 
   _setupUsernamePopup() {
     if (STORAGE.getUsername()) return; // already set

@@ -89,6 +89,41 @@ body::after {
   overflow: hidden;
 }
 
+.ui-language-switcher {
+  position: fixed;
+  top: 12px;
+  right: 148px;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  border: 1px solid rgba(0, 200, 216, 0.22);
+  border-radius: 2px;
+  background: rgba(8, 8, 16, 0.72);
+  color: rgba(234, 248, 255, 0.72);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0 8px;
+  backdrop-filter: blur(12px);
+}
+
+.ui-language-switcher select {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  outline: none;
+}
+
+.ui-language-switcher option {
+  background: #0d0d1a;
+  color: var(--text);
+}
+
 .cyber-particle {
   position: absolute;
   top: -20px;
@@ -108,6 +143,732 @@ body::after {
   94% { opacity: var(--max-opacity); transform: translateX(-2px); }
   96% { opacity: 0; }
   98% { opacity: var(--max-opacity); transform: translateX(0); }
+}
+
+/* ====================================================
+   Character select screen
+   ==================================================== */
+.character-select-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background:
+    linear-gradient(90deg, rgba(0, 200, 216, 0.05) 1px, transparent 1px),
+    linear-gradient(0deg, rgba(0, 200, 216, 0.04) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 20%, rgba(0, 200, 216, 0.12), transparent 42%),
+    rgba(5, 6, 12, 0.94);
+  background-size: 44px 44px, 44px 44px, auto, auto;
+}
+
+.character-select-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 0%, rgba(0, 200, 216, 0.08) 48%, transparent 52%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.character-screen-logo {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.character-select-inner {
+  position: relative;
+  width: min(1040px, 100%);
+}
+
+.english-coach-view {
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.character-select-header {
+  margin-bottom: 26px;
+}
+
+.character-kicker,
+.character-subtitle,
+.character-selected-readout {
+  font-family: 'Share Tech Mono', monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(0, 200, 216, 0.68);
+}
+
+.character-kicker {
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.character-select-header h1 {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(34px, 6vw, 72px);
+  line-height: 0.95;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f4fbff;
+  text-shadow: 0 0 18px rgba(0, 200, 216, 0.25);
+}
+
+.character-subtitle {
+  margin-top: 12px;
+  font-size: 12px;
+  color: rgba(234, 248, 255, 0.58);
+}
+
+.character-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(260px, 1fr));
+  gap: 18px;
+}
+
+.character-card {
+  position: relative;
+  min-height: 390px;
+  padding: 18px;
+  border: 1px solid rgba(0, 200, 216, 0.28);
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, rgba(0, 200, 216, 0.08), rgba(0, 0, 0, 0.24)),
+    rgba(8, 12, 22, 0.88);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition), background var(--transition);
+}
+
+.character-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent 0, transparent 8px, rgba(255,255,255,0.025) 9px);
+  pointer-events: none;
+}
+
+.character-card::after {
+  content: 'SELECT';
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: rgba(0, 200, 216, 0.62);
+}
+
+.character-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(0, 200, 216, 0.78);
+  box-shadow: 0 14px 48px rgba(0, 200, 216, 0.16);
+}
+
+.character-card.selected {
+  border-color: var(--lime);
+  box-shadow: 0 0 0 1px rgba(136, 204, 0, 0.42), 0 18px 58px rgba(136, 204, 0, 0.16);
+}
+
+.character-card.accent-magenta.selected {
+  border-color: #d85cff;
+  box-shadow: 0 0 0 1px rgba(216, 92, 255, 0.44), 0 18px 58px rgba(139, 47, 201, 0.22);
+}
+
+.character-card-topline,
+.character-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgba(234, 248, 255, 0.58);
+  text-transform: uppercase;
+}
+
+.character-portrait {
+  height: 190px;
+  margin: 26px 0 18px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(0, 200, 216, 0.16);
+  background:
+    radial-gradient(circle at 50% 35%, rgba(0, 200, 216, 0.24), transparent 38%),
+    linear-gradient(135deg, rgba(0, 200, 216, 0.08), rgba(139, 47, 201, 0.08));
+}
+
+.accent-magenta .character-portrait {
+  background:
+    radial-gradient(circle at 50% 35%, rgba(139, 47, 201, 0.32), transparent 38%),
+    linear-gradient(135deg, rgba(139, 47, 201, 0.12), rgba(0, 200, 216, 0.06));
+}
+
+.character-portrait span {
+  font-family: 'Orbitron', 'Share Tech Mono', monospace;
+  font-size: 54px;
+  letter-spacing: 0.08em;
+  color: #f7fbff;
+  text-shadow: 0 0 22px rgba(0, 200, 216, 0.38);
+}
+
+.character-card-name {
+  font-family: 'Orbitron', monospace;
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f7fbff;
+  margin-bottom: 8px;
+}
+
+.character-card-role {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 18px;
+}
+
+.character-select-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+  border-top: 1px solid rgba(0, 200, 216, 0.2);
+  padding-top: 18px;
+}
+
+.character-continue-btn {
+  min-width: 176px;
+  height: 44px;
+  border: 1px solid var(--lime);
+  border-radius: 2px;
+  background: rgba(136, 204, 0, 0.12);
+  color: #f4ffe6;
+  font-family: 'Orbitron', monospace;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.character-continue-btn:hover:not(:disabled) {
+  background: rgba(136, 204, 0, 0.2);
+  box-shadow: 0 0 18px rgba(136, 204, 0, 0.22);
+}
+
+.character-continue-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.character-secondary-btn,
+.teacher-create-toggle-btn {
+  height: 38px;
+  border: 1px solid rgba(0, 200, 216, 0.34);
+  border-radius: 2px;
+  background: rgba(0, 200, 216, 0.08);
+  color: #dffbff;
+  font-family: 'Orbitron', monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.character-secondary-btn {
+  min-width: 92px;
+  margin-bottom: 16px;
+}
+
+.top-back-btn {
+  margin-bottom: 0;
+  height: 34px;
+  min-width: 82px;
+}
+
+.teacher-create-toggle-btn {
+  width: 100%;
+  margin-top: 16px;
+}
+
+.character-secondary-btn:hover,
+.teacher-create-toggle-btn:hover {
+  border-color: rgba(0, 200, 216, 0.72);
+  background: rgba(0, 200, 216, 0.14);
+  box-shadow: 0 0 18px rgba(0, 200, 216, 0.12);
+}
+
+.teacher-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.coach-hub-grid {
+  display: grid;
+  grid-template-columns: minmax(360px, 1fr) minmax(360px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.coach-panel,
+.coach-prompt-preview {
+  border: 1px solid rgba(0, 200, 216, 0.22);
+  border-radius: 3px;
+  background: rgba(8, 12, 22, 0.78);
+  padding: 16px;
+}
+
+.coach-prompt-preview {
+  margin-top: 16px;
+}
+
+.coach-panel-title {
+  margin-bottom: 12px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: rgba(0, 200, 216, 0.78);
+  text-transform: uppercase;
+}
+
+.coach-prompt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.coach-prompt-header .coach-panel-title {
+  margin-bottom: 0;
+}
+
+.coach-reset-prompt-btn {
+  min-height: 30px;
+  border: 1px solid rgba(0, 200, 216, 0.28);
+  border-radius: 2px;
+  background: rgba(0, 200, 216, 0.07);
+  color: rgba(234, 248, 255, 0.78);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.coach-reset-prompt-btn:hover {
+  border-color: rgba(0, 200, 216, 0.72);
+  color: #f7fbff;
+}
+
+.practice-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.practice-mode-card {
+  min-height: 94px;
+  padding: 12px;
+  border: 1px solid rgba(0, 200, 216, 0.2);
+  border-radius: 3px;
+  background: rgba(0, 200, 216, 0.06);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+}
+
+.practice-mode-card:hover,
+.practice-mode-card.selected {
+  border-color: var(--lime);
+  background: rgba(136, 204, 0, 0.08);
+  box-shadow: 0 0 0 1px rgba(136, 204, 0, 0.24);
+}
+
+.practice-mode-name {
+  font-family: 'Orbitron', monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: #f7fbff;
+  text-transform: uppercase;
+}
+
+.practice-mode-detail {
+  margin-top: 8px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  line-height: 1.35;
+  color: rgba(234, 248, 255, 0.62);
+}
+
+.lesson-setup-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.teacher-card {
+  position: relative;
+  min-height: 170px;
+  padding: 16px;
+  border: 1px solid rgba(0, 200, 216, 0.24);
+  border-radius: 3px;
+  background:
+    linear-gradient(135deg, rgba(0, 200, 216, 0.09), rgba(139, 47, 201, 0.05)),
+    rgba(8, 12, 22, 0.9);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+}
+
+.teacher-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(0, 200, 216, 0.7);
+}
+
+.teacher-card.selected {
+  border-color: var(--lime);
+  box-shadow: 0 0 0 1px rgba(136, 204, 0, 0.34), 0 14px 34px rgba(136, 204, 0, 0.12);
+}
+
+.teacher-card-topline,
+.teacher-card-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgba(234, 248, 255, 0.58);
+  text-transform: uppercase;
+}
+
+.teacher-card-name {
+  margin-top: 24px;
+  font-family: 'Orbitron', monospace;
+  font-size: 18px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: #f7fbff;
+}
+
+.teacher-card-specialty {
+  margin-top: 8px;
+  min-height: 28px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+.teacher-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.teacher-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  height: 26px;
+  border: 1px solid rgba(0, 200, 216, 0.28);
+  border-radius: 2px;
+  background: rgba(0, 200, 216, 0.08);
+  color: rgba(234, 248, 255, 0.78);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.teacher-action-btn:hover {
+  border-color: rgba(0, 200, 216, 0.72);
+  color: #f7fbff;
+}
+
+.teacher-action-btn.danger {
+  border-color: rgba(255, 34, 68, 0.28);
+  background: rgba(255, 34, 68, 0.08);
+  color: rgba(255, 180, 190, 0.9);
+}
+
+.teacher-action-btn.danger:hover {
+  border-color: rgba(255, 34, 68, 0.78);
+  color: #ffdbe0;
+}
+
+.teacher-form-panel {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid rgba(139, 47, 201, 0.34);
+  border-radius: 3px;
+  background: rgba(9, 10, 20, 0.9);
+}
+
+.teacher-form-title {
+  margin-bottom: 14px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: rgba(216, 92, 255, 0.88);
+  text-transform: uppercase;
+}
+
+.teacher-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.teacher-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.teacher-field-wide {
+  grid-column: 1 / -1;
+}
+
+.teacher-field input,
+.teacher-field select,
+.teacher-field textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 0;
+  line-height: 1.4;
+  outline: none;
+}
+
+.teacher-behavior-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.teacher-behavior-grid label {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(0, 200, 216, 0.16);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.22);
+  padding: 8px 10px;
+  color: rgba(234, 248, 255, 0.72);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.teacher-behavior-grid input {
+  width: auto;
+  accent-color: var(--accent);
+}
+
+.teacher-field input,
+.teacher-field select {
+  min-height: 38px;
+  padding: 8px 10px;
+}
+
+.teacher-field textarea {
+  min-height: 110px;
+  padding: 10px;
+  resize: vertical;
+}
+
+.teacher-field input:focus,
+.teacher-field select:focus,
+.teacher-field textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(0, 200, 216, 0.16);
+}
+
+.teacher-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+#coach-prompt-preview {
+  width: 100%;
+  min-height: 150px;
+  border: 1px solid rgba(0, 200, 216, 0.18);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.28);
+  color: rgba(234, 248, 255, 0.82);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 12px;
+  resize: vertical;
+}
+
+.lesson-hud-panel {
+  position: fixed;
+  top: 118px;
+  right: 336px;
+  z-index: 18;
+  width: 280px;
+  max-height: calc(100vh - 210px);
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid rgba(136, 204, 0, 0.28);
+  border-radius: 3px;
+  background: rgba(7, 10, 18, 0.84);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42), 0 0 24px rgba(136, 204, 0, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.lesson-hud-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: #f4ffe6;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+
+.lesson-hud-section {
+  border-top: 1px solid rgba(0, 200, 216, 0.14);
+  padding-top: 10px;
+  margin-top: 10px;
+}
+
+.lesson-hud-label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: rgba(0, 200, 216, 0.72);
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+
+.lesson-hud-main {
+  font-family: 'Orbitron', monospace;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: #f7fbff;
+}
+
+.lesson-hud-muted {
+  margin-top: 4px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px;
+  line-height: 1.35;
+  color: rgba(234, 248, 255, 0.62);
+}
+
+.lesson-hud-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.lesson-hud-tags span {
+  border: 1px solid rgba(136, 204, 0, 0.22);
+  border-radius: 2px;
+  background: rgba(136, 204, 0, 0.08);
+  color: #efffd8;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  padding: 4px 6px;
+}
+
+.character-select-btn {
+  color: var(--accent);
+}
+
+.character-select-btn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+@media (max-width: 760px) {
+  .character-select-screen {
+    align-items: flex-start;
+    overflow-y: auto;
+    padding: 22px;
+  }
+  .character-card-grid {
+    grid-template-columns: 1fr;
+  }
+  .teacher-card-grid,
+  .teacher-form-grid,
+  .coach-hub-grid,
+  .practice-mode-grid,
+  .lesson-setup-grid,
+  .teacher-behavior-grid {
+    grid-template-columns: 1fr;
+  }
+  .character-card {
+    min-height: 320px;
+  }
+  .character-portrait {
+    height: 140px;
+  }
+  .character-select-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .character-continue-btn {
+    width: 100%;
+  }
+  .teacher-form-actions {
+    flex-direction: column;
+  }
+  .coach-prompt-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .character-secondary-btn {
+    width: 100%;
+  }
+  .lesson-hud-panel {
+    top: auto;
+    right: 12px;
+    left: 12px;
+    bottom: 96px;
+    width: auto;
+    max-height: 34vh;
+  }
 }
 
 /* ====================================================
@@ -324,9 +1085,9 @@ body::after {
   position: fixed;
   top: 0; left: 0; right: 0;
   height: 56px;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   padding: 0 20px;
   background: rgba(8, 8, 16, 0.92);
   backdrop-filter: blur(20px);
@@ -337,6 +1098,7 @@ body::after {
 }
 
 .app-title {
+  justify-self: center;
   font-family: 'Orbitron', monospace;
   font-size: 16px;
   font-weight: 700;
@@ -349,6 +1111,14 @@ body::after {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+.top-bar-left {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .logo-dot {
@@ -374,9 +1144,11 @@ body::after {
 }
 
 .top-bar-right {
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .connection-status {
@@ -985,7 +1757,9 @@ body::after {
 .form-label .required { color: var(--accent); }
 
 .form-label input[type="text"],
-.form-label input[type="number"] {
+.form-label input[type="number"],
+.form-label textarea,
+.form-label .form-select {
   background: rgba(0, 200, 216, 0.04);
   border: 1px solid rgba(0, 200, 216, 0.18);
   border-radius: 2px;
@@ -998,11 +1772,29 @@ body::after {
   transition: border-color var(--transition), box-shadow var(--transition);
   width: 100%;
 }
-.form-label input:focus {
+.form-label textarea {
+  min-height: 108px;
+  resize: vertical;
+  line-height: 1.35;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.form-label .form-select {
+  appearance: none;
+}
+.form-label .form-select option {
+  background: #0d0d1a;
+  color: var(--text);
+}
+.form-label input:focus,
+.form-label textarea:focus,
+.form-label .form-select:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(0, 200, 216, 0.1), 0 0 12px rgba(0, 200, 216, 0.1);
 }
-.form-label input:disabled { opacity: 0.3; cursor: not-allowed; }
+.form-label input:disabled,
+.form-label textarea:disabled,
+.form-label .form-select:disabled { opacity: 0.3; cursor: not-allowed; }
 
 .language-grid {
   display: grid;
@@ -1279,6 +2071,18 @@ body::after {
   letter-spacing: 0.06em;
   color: var(--text);
   text-align: right;
+}
+
+#debug-provider,
+#debug-channel,
+#debug-agent-id,
+#debug-rtc-uid,
+#debug-agent-rtc-uid,
+#debug-transcript-mode {
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Sparkline SVG */

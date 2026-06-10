@@ -294,6 +294,7 @@ async function startAgoraConvoAI(body = {}) {
     agent_id: agoraAgentId,
     rtc_token: payload.properties.token,
     rtc_uid: String(body.rtc_uid || AGORA_RTC_UID),
+    agent_rtc_uid: payload.properties.agent_rtc_uid,
     rtm_token: body.rtmToken || process.env.AGORA_RTM_TOKEN || payload.properties.token,
     agora: data,
   };

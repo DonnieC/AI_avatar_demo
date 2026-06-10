@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { v4: uuidv4 } = require('uuid');
+const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -49,9 +50,9 @@ function basicAuth(req, res, next) {
 
 app.use(cors());
 app.use(express.json());
-app.use(express.static('public'));
-app.use('/lib/agora-rtc', express.static('node_modules/agora-rtc-sdk-ng'));
-app.use('/lib/agora-rtm', express.static('node_modules/agora-rtm-sdk'));
+app.use(express.static(path.join(__dirname, 'public')));
+app.use('/lib/agora-rtc', express.static(path.join(__dirname, 'node_modules/agora-rtc-sdk-ng')));
+app.use('/lib/agora-rtm', express.static(path.join(__dirname, 'node_modules/agora-rtm-sdk')));
 app.use('/api', basicAuth);
 
 function sentinoHeaders() {
@@ -595,6 +596,10 @@ app.delete('/api/diary/delete', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Agora Voice Chat server running at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Agora Voice Chat server running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;

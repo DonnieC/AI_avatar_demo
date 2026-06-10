@@ -4,3 +4,4 @@ node_modules/
 .DS_Store
 Sentino Conversational AI API Documentation.pdf
 internal_guide/
+.vercel

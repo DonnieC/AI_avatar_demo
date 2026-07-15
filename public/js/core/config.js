@@ -250,11 +250,11 @@ const UI_I18N = {
 // --- API helpers ---
 
 const API = {
-  async start({ provider, agent_id, user_id, device_id, greeting_message, system_prompt, systemMessages, languages, sample_rate, enable_avatar, enable_rtm }) {
+  async start({ provider, agent_id, user_id, device_id, rtc_uid, greeting_message, system_prompt, systemMessages, languages, sample_rate, enable_avatar, enable_rtm }) {
     const res = await fetch('/api/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ provider, agent_id, user_id, device_id, greeting_message, system_prompt, systemMessages, languages, sample_rate, enable_avatar, enable_rtm }),
+      body: JSON.stringify({ provider, agent_id, user_id, device_id, rtc_uid, greeting_message, system_prompt, systemMessages, languages, sample_rate, enable_avatar, enable_rtm }),
     });
     const data = await res.json();
     console.log('[API] Start response:', {

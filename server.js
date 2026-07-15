@@ -32,6 +32,11 @@ const AGORA_TTS_MODEL = process.env.AGORA_TTS_MODEL || '';
 const AGORA_IDLE_TIMEOUT_SECONDS = Number.parseInt(process.env.AGORA_IDLE_TIMEOUT_SECONDS || '3600', 10);
 const AGORA_RTC_UID = process.env.AGORA_RTC_UID || '1';
 const AGORA_AGENT_RTC_UID = process.env.AGORA_AGENT_RTC_UID || '0';
+const AGORA_AKOOL_AVATAR_ENABLED = process.env.AGORA_AKOOL_AVATAR_ENABLED === 'true';
+const AGORA_AKOOL_AVATAR_API_KEY = process.env.AGORA_AKOOL_AVATAR_API_KEY || '';
+const AGORA_AKOOL_AVATAR_ID = process.env.AGORA_AKOOL_AVATAR_ID || '';
+const AGORA_AKOOL_AVATAR_UID = process.env.AGORA_AKOOL_AVATAR_UID || '3';
+const AGORA_AVATAR_AGENT_RTC_UID = process.env.AGORA_AVATAR_AGENT_RTC_UID || '2';
 
 function basicAuth(req, res, next) {
   // Skip auth if credentials are not configured
@@ -126,6 +131,7 @@ function redactAgoraPayload(payload) {
   if (cloned?.properties?.llm?.api_key) cloned.properties.llm.api_key = '<redacted>';
   if (cloned?.properties?.asr?.params?.key) cloned.properties.asr.params.key = '<redacted>';
   if (cloned?.properties?.tts?.params?.key) cloned.properties.tts.params.key = '<redacted>';
+  if (cloned?.properties?.avatar?.params?.api_key) cloned.properties.avatar.params.api_key = '<redacted>';
   if (cloned?.properties?.parameters?.asr_stream?.params?.api_key) {
     cloned.properties.parameters.asr_stream.params.api_key = '<redacted>';
   }
@@ -157,10 +163,33 @@ function systemMessagesFromRequest(body) {
   return undefined;
 }
 
+function shouldEnableAgoraAvatar(body = {}) {
+  return AGORA_AKOOL_AVATAR_ENABLED && (body.enable_avatar === true || body.enableAvatar === true);
+}
+
+function buildAkoolAvatarConfig() {
+  if (!AGORA_AKOOL_AVATAR_API_KEY || !AGORA_AKOOL_AVATAR_ID) {
+    throw new Error('Akool avatar is enabled but AGORA_AKOOL_AVATAR_API_KEY and AGORA_AKOOL_AVATAR_ID are required.');
+  }
+
+  return {
+    enable: true,
+    vendor: 'akool',
+    params: {
+      api_key: AGORA_AKOOL_AVATAR_API_KEY,
+      avatar_id: AGORA_AKOOL_AVATAR_ID,
+      agora_uid: AGORA_AKOOL_AVATAR_UID,
+    },
+  };
+}
+
 function buildAgoraJoinPayload(body = {}) {
   const channel = body.channel || `${AGORA_CHANNEL_PREFIX}-${uuidv4().slice(0, 8)}`;
   const agentName = body.agent_name || `avatar_agent_${uuidv4().slice(0, 8)}`;
-  const remoteRtcUids = parseJsonArray(process.env.AGORA_REMOTE_RTC_UIDS_JSON, ['*']);
+  const avatarEnabled = shouldEnableAgoraAvatar(body);
+  const remoteRtcUids = Array.isArray(body.remoteRtcUids) && body.remoteRtcUids.length > 0
+    ? body.remoteRtcUids.map(String)
+    : [String(body.rtc_uid || body.rtcUid || AGORA_RTC_UID)];
   const rawLlmParams = {
     ...parseJsonObject(process.env.AGORA_VENDOR_LLM_PARAMS_JSON),
     ...parseJsonObject(process.env.AGORA_LLM_PARAMS_JSON),
@@ -203,6 +232,9 @@ function buildAgoraJoinPayload(body = {}) {
   };
   addIfPresent(ttsParams, 'voice', body.ttsVoice || AGORA_TTS_VOICE);
   addIfPresent(ttsParams, 'model', body.ttsModel || AGORA_TTS_MODEL);
+  if (avatarEnabled && ttsParams.voice_setting) {
+    ttsParams.voice_setting.sample_rate = 16000;
+  }
 
   const payload = {
     name: agentName,
@@ -210,10 +242,8 @@ function buildAgoraJoinPayload(body = {}) {
       channel,
       token: body.rtcToken || AGORA_RTC_TOKEN || null,
       idle_timeout: body.idleTimeoutSeconds || AGORA_IDLE_TIMEOUT_SECONDS || 3600,
-      agent_rtc_uid: String(body.agentRtcUid || AGORA_AGENT_RTC_UID),
-      remote_rtc_uids: Array.isArray(body.remoteRtcUids) && body.remoteRtcUids.length > 0
-        ? body.remoteRtcUids.map(String)
-        : remoteRtcUids.map(String),
+      agent_rtc_uid: String(body.agentRtcUid || (avatarEnabled ? AGORA_AVATAR_AGENT_RTC_UID : AGORA_AGENT_RTC_UID)),
+      remote_rtc_uids: remoteRtcUids,
       llm,
       asr: {
         vendor: body.asrVendor || AGORA_ASR_VENDOR,
@@ -248,6 +278,8 @@ function buildAgoraJoinPayload(body = {}) {
       },
     },
   };
+
+  if (avatarEnabled) payload.properties.avatar = buildAkoolAvatarConfig();
 
   if (AGORA_VENDOR_LLM_PRESET) payload.preset = AGORA_VENDOR_LLM_PRESET;
   return deepMerge(payload, parseJsonObject(process.env.AGORA_JOIN_OVERRIDE_JSON));

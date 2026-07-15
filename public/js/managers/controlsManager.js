@@ -70,6 +70,7 @@ class ControlsManager {
     });
 
     this.settingsBtn?.addEventListener('click', () => {
+      this._syncProviderOptions();
       this.settingsModal?.classList.remove('hidden');
     });
 
@@ -257,9 +258,9 @@ class ControlsManager {
   }
 
   getSettings() {
-    const providerEl = document.querySelector('input[name="agent-provider"]:checked');
-    const provider = providerEl?.value || 'sentino';
     const characterId = this.selectedCharacterId || document.getElementById('character-preset')?.value || CONFIG.CHARACTER_PRESETS[0]?.id;
+    const providerEl = document.querySelector('input[name="agent-provider"]:checked');
+    const provider = characterId === 'english-coach' ? 'agora-convoai' : (providerEl?.value || 'sentino');
     const coachTeacher = characterId === 'english-coach' ? this._getTeacher(this.selectedTeacherId) : null;
     const coachLesson = characterId === 'english-coach' ? this._getLessonSetup() : null;
     const coachPrompt = coachTeacher && coachLesson ? this._getFinalCoachPrompt(coachTeacher, coachLesson) : '';
@@ -650,7 +651,7 @@ class ControlsManager {
     this._setValue('teacher-correction-level', source.correctionLevel || 'Balanced');
     this._setValue('teacher-response-length', source.responseLength || 'Short');
     this._setValue('teacher-language', source.language || 'en');
-    this._setValue('teacher-provider', source.provider || 'sentino');
+    this._setValue('teacher-provider', 'agora-convoai');
     this._setValue('teacher-transcript-mode', source.transcriptMode || 'datastream');
     this._setValue('teacher-greeting', source.greeting || '');
     this._setValue('teacher-description', source.description || '');
@@ -704,7 +705,7 @@ class ControlsManager {
     const correctionLevel = document.getElementById('teacher-correction-level')?.value || 'Balanced';
     const responseLength = document.getElementById('teacher-response-length')?.value || 'Short';
     const language = document.getElementById('teacher-language')?.value || 'en';
-    const provider = document.getElementById('teacher-provider')?.value || 'sentino';
+    const provider = 'agora-convoai';
     const transcriptMode = document.getElementById('teacher-transcript-mode')?.value || 'datastream';
     const greeting = document.getElementById('teacher-greeting')?.value?.trim()
       || `Hi, I am ${name}. What should we practice today?`;
@@ -874,7 +875,7 @@ class ControlsManager {
 
   _applyTeacherSettings(teacher) {
     this._selectCharacter('english-coach', { applyPreset: false });
-    this._setCheckedRadio('agent-provider', teacher.provider || 'sentino');
+    this._setCheckedRadio('agent-provider', 'agora-convoai');
     this._setCheckedRadio('transcript-mode', teacher.transcriptMode || 'datastream');
     this._setValue('greeting-message', teacher.greeting || '');
     this._setValue('system-prompt', teacher.systemPrompt || '');
@@ -1010,6 +1011,7 @@ class ControlsManager {
     if (this.characterSelectBtn) {
       this.characterSelectBtn.title = character.id === 'english-coach' ? this._t('editLessonSetup') : this._t('selectCharacterTitle');
     }
+    this._syncProviderOptions();
     this._syncCallBackButton();
     if (character.id !== 'english-coach') this._setLessonHudVisible(false);
 
@@ -1037,6 +1039,14 @@ class ControlsManager {
     const provider = document.querySelector('input[name="agent-provider"]:checked')?.value || 'sentino';
     const promptLabel = document.getElementById('system-prompt-label');
     if (promptLabel) promptLabel.style.display = provider === 'agora-convoai' ? '' : 'none';
+  }
+
+  _syncProviderOptions() {
+    const coachSelected = this.selectedCharacterId === 'english-coach';
+    const sentinoOption = document.getElementById('provider-sentino-option');
+    if (sentinoOption) sentinoOption.style.display = coachSelected ? 'none' : '';
+    if (coachSelected) this._setCheckedRadio('agent-provider', 'agora-convoai');
+    this._syncProviderFields();
   }
 
   _syncCallBackButton() {

@@ -113,6 +113,7 @@ class App {
         provider: this.provider,
         user_id: STORAGE.getUserId(),
         device_id: STORAGE.getDeviceId(),
+        rtc_uid: '1',
         greeting_message: settings.greeting,
         system_prompt: settings.systemPrompt,
         languages: settings.languages,

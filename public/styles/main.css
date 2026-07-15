@@ -2085,6 +2085,20 @@ body::after {
   white-space: nowrap;
 }
 
+/* Runtime ConvoAI IDs are long; preserve the complete value in the HUD. */
+#debug-agent-id {
+  max-width: 132px;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+#debug-agent-id::selection {
+  background: rgba(0, 200, 216, 0.35);
+}
+
 /* Sparkline SVG */
 .sparkline {
   display: block;

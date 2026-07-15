@@ -57,9 +57,16 @@ class AgoraManager {
       this._volumeLevel = remote.length > 0 ? Math.max(...remote.map(v => v.level)) : 0;
     });
 
-    const joinUid = /^\d+$/.test(String(uid ?? '')) ? Number(uid) : (uid || null);
+    if (uid === undefined || uid === null || uid === '') {
+      throw new Error('RTC UID is required. Expected rtc_uid=1.');
+    }
+    const requestedUid = String(uid);
+    const joinUid = /^\d+$/.test(requestedUid) ? Number(requestedUid) : requestedUid;
     this.uid = await this.rtcClient.join(appId, channel, token || null, joinUid);
     console.log('[RTC] Joined channel', channel, 'as uid', this.uid);
+    if (String(this.uid) !== requestedUid) {
+      throw new Error(`RTC UID mismatch: requested ${requestedUid}, joined as ${this.uid}.`);
+    }
   }
 
   async initRTM(appId, channel, token, uid) {
